@@ -7,6 +7,7 @@ import net.habb.alienevo.block.CrystalBlockEntity;
 import net.habb.alienevo.block.GalvanPodBlock;
 import net.habb.alienevo.block.GalvanPodBlockEntity;
 import net.habb.alienevo.block.IceBlock;
+import net.habb.alienevo.block.OmnitrixWorkbenchBlock;
 import net.habb.alienevo.entity.ShardProjectile;
 import net.habb.alienevo.util.Pal;
 import net.habb.alienevo.util.Res;
@@ -124,7 +125,7 @@ public final class ContentRegistry {
         cube("permanent_smooth_taydenite_block", 12, 255, SoundType.AMETHYST);
 
         // The original workbench opened a custom screen, which is not ported yet.
-        DeferredBlock<Block> workbench = alienevo.registerBlock("omnitrix_workbench", Block::new,
+        DeferredBlock<Block> workbench = alienevo.registerBlock("omnitrix_workbench", OmnitrixWorkbenchBlock::new,
                 () -> solid(1.9F, 1200, SoundType.METAL).noOcclusion());
         blockItem("alienevo", "omnitrix_workbench", workbench);
 
