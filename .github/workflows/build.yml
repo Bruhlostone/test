@@ -15,3 +15,6 @@ jobs:
         with:
           name: jar
           path: build/libs/*.jar
+      - name: Print Palladium data formats
+        if: always()
+        run: python3 .github/inspect.py

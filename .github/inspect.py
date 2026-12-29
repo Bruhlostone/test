@@ -1,0 +1,23 @@
+# Prints the data fields each Palladium codec reads, taken from the published jar with javap.
+import glob, re, subprocess, sys, zipfile
+jar = glob.glob('/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/threetag-palladium/**/*.jar', recursive=True)[0]
+names = [n[:-6] for n in zipfile.ZipFile(jar).namelist() if n.endswith('.class')]
+wanted = [n for n in names if re.search(r'net/threetag/palladium/(power/|logic/|icon/|condition/)', n)
+          or re.search(r'(Ability|Condition|Icon|Serializer|Properties|Type|Mode|Operator|Behaviour|SwingingArm)[^/]*$', n) and n.startswith('net/threetag/palladium/')]
+for i in range(0, len(wanted), 60):
+    out = subprocess.run(['javap', '-c', '-p', '-classpath', jar] + wanted[i:i+60], capture_output=True, text=True).stdout
+    cls = None; seen = []
+    def flush():
+        if cls and seen:
+            print('@@', cls, ' | '.join(seen))
+    for line in out.splitlines():
+        m = re.match(r'^(?:[\w ]*)(?:class|interface) ([\w.$]+)', line)
+        if m:
+            flush(); cls = m.group(1).replace('net.threetag.palladium.', ''); seen = []; continue
+        m = re.search(r'// String (.*)$', line)
+        if m: seen.append('"%s"' % m.group(1)); continue
+        m = re.search(r'invoke\w+ .*// (?:Interface)?Method .*?\.?(optionalFieldOf|fieldOf|lenientOptionalFieldOf|hashedCodec|codec|listOf|byNameCodec|fromEnum|withAlternative|either):', line)
+        if m: seen.append(m.group(1)); continue
+        m = re.search(r'getstatic .*// Field ([\w/$]*?)([\w$]+)\.(\w*CODEC\w*|TYPE_\w+|FLOAT|INT|BOOL|STRING|DOUBLE):', line)
+        if m: seen.append(m.group(2) + '.' + m.group(3))
+    flush()
