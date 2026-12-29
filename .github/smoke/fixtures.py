@@ -166,3 +166,8 @@ write('data/alienevo/tags/block/climb.json', {'values': [{'id': '#minecraft:tall
 write('data/minecraft/tags/point_of_interest_type/acquirable_job_site.json',
       {'values': [{'id': 'alienevo:workbench', 'required': False}]})
 write('data/afomni/tags/block/phase.json', {'values': ['minecraft:ice']})
+
+# Temporary negative control: the server must reject this.
+write('data/alienevo/palladium/power/broken.json', {
+    'name': {'text': 'Broken'}, 'icon': 'alienevo:textures/gui/empty.png',
+    'abilities': {'size': {'type': 'palladium:size', 'size': 2}}})
