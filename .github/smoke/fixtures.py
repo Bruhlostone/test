@@ -157,6 +157,8 @@ write('data/alienevo/palladium/power/fixture.json', {
 write('addon/alienevo/data_attachment/x.json',
       {'type': 'palladium:integer', 'sync_with': 'all', 'copy_on_death': True, 'default': 0})
 
+write('data/alienevo/tracked_scores.json', {'objectives': ['Example.Score']})
+
 # Tag entries that may be absent must not stop the world from loading.
 write('data/alienevo/tags/damage_type/evoastra.json', {'values': [{'id': 'ad_astra:oxygen', 'required': False}]})
 write('data/alienevo/tags/block/climb.json', {'values': [{'id': '#minecraft:tall_flowers', 'required': False},
