@@ -39,3 +39,11 @@ for n in ('entity.sizechange.SizeChangeType', 'power.ability.AbilityReference', 
     print('BEGIN', n)
     for l in keep[:220]:
         print('>>', l[:200])
+
+# Model layer id mapping.
+for n in [x for x in names if re.search(r'net/threetag/palladium/.*(ModelLayerManager|ModelLayerLocationCodec)[^/]*$', x)]:
+    out = subprocess.run(['javap', '-c', '-p', '-constants', '-classpath', jar, n.replace('/', '.')], capture_output=True, text=True).stdout
+    print('BEGINML', n)
+    for l in out.splitlines():
+        if re.search(r'ldc|invoke|iconst|bipush|public|private|static \{', l):
+            print('ml>', l.strip()[:220])
