@@ -21,3 +21,14 @@ for i in range(0, len(wanted), 60):
         m = re.search(r'getstatic .*// Field ([\w/$]*?)([\w$]+)\.(\w*CODEC\w*|TYPE_\w+|FLOAT|INT|BOOL|STRING|DOUBLE):', line)
         if m: seen.append(m.group(2) + '.' + m.group(3))
     flush()
+
+# Helper types outside the packages above, plus the data files Palladium itself ships.
+extra = [n for n in names if n.startswith('net/threetag/palladium') and re.search(r'/(\w*Comparator|AbilityColor|ArmSetting|PlayerSlot|TextureSource|ParsedCommands|IntValueHolder)(\$\w+)?$', n)]
+for n in extra:
+    out = subprocess.run(['javap', '-c', '-p', '-classpath', jar, n], capture_output=True, text=True).stdout
+    strings = re.findall(r'// String (.*)$', out, re.M)
+    print('##', n.replace('net/threetag/palladium', ''), strings)
+z = zipfile.ZipFile(jar)
+for n in z.namelist():
+    if re.match(r'data/[\w]+/palladium/(size_change_type|power)/.*\.json$', n):
+        print('%%', n, ' '.join(z.read(n).decode().split())[:600])
