@@ -32,3 +32,10 @@ z = zipfile.ZipFile(jar)
 for n in z.namelist():
     if re.match(r'data/[\w]+/palladium/(size_change_type|power)/.*\.json$', n):
         print('%%', n, ' '.join(z.read(n).decode().split())[:600])
+
+for n in ('entity.sizechange.SizeChangeType', 'power.ability.AbilityReference', 'power.ability.SizeAbility', 'logic.condition.CommandResultCondition'):
+    out = subprocess.run(['javap', '-c', '-p', '-constants', '-classpath', jar, 'net.threetag.palladium.' + n], capture_output=True, text=True).stdout
+    keep = [l.strip() for l in out.splitlines() if re.search(r'ldc|[fid]const|bipush|sipush|optionalFieldOf|orElse|lambda\$|^\s*(public|private|static)', l)]
+    print('BEGIN', n)
+    for l in keep[:220]:
+        print('>>', l[:200])
