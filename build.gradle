@@ -11,6 +11,11 @@ base.archivesName = mod_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 repositories {
+    // Modrinth's Maven serves the published Palladium jar.
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     maven { url = 'https://maven.threetag.net' }
     maven { url = 'https://repo.redlance.org/public' }
     maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
@@ -34,7 +39,7 @@ neoForge {
 }
 
 dependencies {
-    implementation "net.threetag:palladium:${palladium_version}"
+    implementation "maven.modrinth:threetag-palladium:${palladium_version}"
     // Only used at runtime, by Palladium's GeckoLib render layers and animation abilities.
     runtimeOnly "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 }
