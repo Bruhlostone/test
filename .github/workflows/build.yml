@@ -15,6 +15,11 @@ jobs:
         with:
           name: jar
           path: build/libs/*.jar
+      - name: Print how Palladium draws (temporary)
+        if: always()
+        run: |
+          curl -fsSL -o palladium.jar 'https://api.modrinth.com/maven/maven/modrinth/threetag-palladium/5.1.0+26.1.2/threetag-palladium-5.1.0+26.1.2.jar'
+          python3 .github/inspect.py palladium.jar
   smoke:
     # Loads made-up data in every format the converter emits on a real server.
     runs-on: ubuntu-latest
@@ -32,14 +37,3 @@ jobs:
       - name: Show problems
         run: |
           grep -nE "ERROR|WARN|Exception|Caused by|Errors in|Couldn't|Failed|Missing|Invalid|FAILED|BUILD|Loaded [0-9]|test" smoke.log | cut -c1-1200 | head -300 || true
-  inspect:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-      - run: curl -fsSL -o palladium.jar 'https://api.modrinth.com/maven/maven/modrinth/threetag-palladium/5.1.0+26.1.2/threetag-palladium-5.1.0+26.1.2.jar'
-      - run: python3 .github/inspect.py palladium.jar
