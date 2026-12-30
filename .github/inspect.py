@@ -6,19 +6,13 @@ names = z.namelist()
 classes = [n[:-6] for n in names if n.endswith('.class')]
 for n in classes:
     b = z.read(n + '.class')
-    for needle in (b'entity animations', b'animation_controllers', b'player_animations', b'data_attachment', b'ability_animation_timer_value'):
-        if needle in b:
-            print('HAS', needle.decode(), n.replace('net/threetag/palladium/', ''))
-for n in names:
-    if n.startswith('assets/') and re.search(r'player_anim|animation', n):
-        print('ASSET', n)
+    if b'render_layer' in b and 'power/' in n:
+        print('HAS render_layer', n.replace('net/threetag/palladium/', ''))
 wanted = [n for n in classes if re.search(
-    r'pack/(ClientEntityRenderLayers|PackRenderLayerRenderer|PackRenderLayerProvider\$Lookup)$'
-    r'|client/renderer/power/PowerRenderer(Manager)?$'
-    r'|power/ability/RenderLayerAbility$|compat/geckolib/(GeckoAbilityHandler|client/GeckoClientAbilityHandler)$'
-    r'|client/util/DynamicIdentifier$|client/texture/(ConfiguredTexture|DynamicTexture\$Codecs)$'
-    r'|client/texture/transformer/(ColorTransformer|OverlayTransformer)$'
-    r'|client/animation/PackAnimationControllerManager$', n)]
+    r'logic/value/(Value|ModifiableValue|AbilityAnimationTimerValue|EntityTickCountValue|IntegerValue|FloatValue|StringValue)$'
+    r'|client/texture/transformer/TintTransformer$'
+    r'|client/renderer/entity/layer/pack/(PackRenderLayer|PackRenderLayerProvider(\$Provider)?)$'
+    r'|power/ability/(RenderLayer\w*)$', n)]
 # the libraries Palladium draws with: which file paths become which ids
 jars = [jar]
 import glob, io, os
@@ -36,7 +30,7 @@ for j in jars[1:] + gecko[:1]:
 mc = [p for p in glob.glob('build/**/*.jar', recursive=True) if 'net/minecraft/client/model/player/PlayerModel.class' in zipfile.ZipFile(p).namelist()]
 for n in ('client/model/player/PlayerModel', 'client/model/HumanoidModel', 'client/renderer/entity/player/AvatarRenderer',
           'client/renderer/entity/LivingEntityRenderer', 'client/renderer/entity/state/AvatarRenderState'):
-    if mc:
+    if False:
         sig = subprocess.run(['javap', '-p', '-classpath', mc[0], 'net.minecraft.' + n.replace('/', '.')], capture_output=True, text=True).stdout
         print('@@SIG', n)
         print(sig.replace('net.minecraft.', 'm.'))
