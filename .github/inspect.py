@@ -1,48 +1,34 @@
-# Temporary: prints how the published Palladium jar draws layers, so the converter can match it.
-import re, subprocess, sys, zipfile
+# Temporary: prints the published signatures the animation code hooks into.
+import re, subprocess, sys, zipfile, glob, os
 jar = sys.argv[1]
-z = zipfile.ZipFile(jar)
-names = z.namelist()
-classes = [n[:-6] for n in names if n.endswith('.class')]
-for n in classes:
-    b = z.read(n + '.class')
-    if b'render_layer' in b and 'power/' in n:
-        print('HAS render_layer', n.replace('net/threetag/palladium/', ''))
-wanted = [n for n in classes if re.search(
-    r'logic/value/(Value|ModifiableValue|AbilityAnimationTimerValue|EntityTickCountValue|IntegerValue|FloatValue|StringValue)$'
-    r'|client/texture/transformer/TintTransformer$'
-    r'|client/renderer/entity/layer/pack/(PackRenderLayer|PackRenderLayerProvider(\$Provider)?)$'
-    r'|power/ability/(RenderLayer\w*)$', n)]
-# the libraries Palladium draws with: which file paths become which ids
-jars = [jar]
-import glob, io, os
-for n in names:
-    if n.startswith('META-INF/jarjar/') and 'nimation' in n:
-        open('pal.jar', 'wb').write(z.read(n))
-        jars.append('pal.jar')
-gecko = glob.glob(os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/**/geckolib-neoforge*[0-9].jar'), recursive=True)
-extra = []
-for j in jars[1:] + gecko[:1]:
-    zj = zipfile.ZipFile(j)
-    for n in zj.namelist():
-        if n.endswith('.class') and re.search(r'(cache/GeckoLibResources|loading/UniversalAnimLoader|neoforge/PlayerAnimationLibModInit|PlayerAnimResources)$', n[:-6]):
-            extra.append((j, n[:-6]))
-mc = [p for p in glob.glob('build/**/*.jar', recursive=True) if 'net/minecraft/client/model/player/PlayerModel.class' in zipfile.ZipFile(p).namelist()]
-for n in ('client/model/player/PlayerModel', 'client/model/HumanoidModel', 'client/renderer/entity/player/AvatarRenderer',
-          'client/renderer/entity/LivingEntityRenderer', 'client/renderer/entity/state/AvatarRenderState'):
-    if False:
-        sig = subprocess.run(['javap', '-p', '-classpath', mc[0], 'net.minecraft.' + n.replace('/', '.')], capture_output=True, text=True).stdout
-        print('@@SIG', n)
-        print(sig.replace('net.minecraft.', 'm.'))
-keep = re.compile(r'^\s*\d+: (invoke\w+|ldc\w*|getfield|putfield|getstatic|instanceof|if\w+|goto|\w?return|tableswitch|lookupswitch|[fd]?const\w*|bipush|sipush)\b')
-for jar_path, n in [(jar, n) for n in wanted] + extra:
-    out = subprocess.run(['javap', '-c', '-p', '-classpath', jar_path, n.replace('/', '.')], capture_output=True, text=True).stdout
-    print('@@@', n.replace('net/threetag/palladium/', ''))
+mc = [p for p in glob.glob('build/**/*.jar', recursive=True)
+      if 'net/minecraft/client/model/player/PlayerModel.class' in zipfile.ZipFile(p).namelist()]
+mc += [p for p in glob.glob(os.path.expanduser('~/.gradle/**/*.jar'), recursive=True)
+       if not mc and 'net/minecraft/client/model/player/PlayerModel.class' in zipfile.ZipFile(p).namelist()]
+print('MC', mc[:2])
+def javap(cp, name, code=None):
+    out = subprocess.run(['javap', '-p'] + (['-c'] if code else []) + ['-classpath', cp, name], capture_output=True, text=True).stdout
+    print('@@@', name)
+    method = None
     for line in out.splitlines():
-        if line and not line.startswith(' '):
-            print(line)
-        elif re.match(r'^  \S.*[);]$', line):
-            print(line.replace('net.threetag.palladium.', 'p.').replace('net.minecraft.', 'm.'))
-        elif keep.match(line):
-            line = re.sub(r'#\d+(,\s*\d+)?\s*//\s*', '', line).strip()
-            print('   ', line.replace('net/threetag/palladium/', 'p/').replace('net/minecraft/', 'm/').replace('java/lang/', ''))
+        line = line.replace('net.threetag.palladium.', 'p.').replace('net.minecraft.', 'm.')
+        if not line.startswith('    '):
+            if code is None or re.search(code, line):
+                print(line)
+            method = line
+        elif code and method and re.search(code, method) and re.search(r'invoke|putfield', line):
+            print('   ', re.sub(r'^.*?(invoke\w+|putfield)\s+#\d+(,\s*\d+)?\s*//\s*', r'\1 ', line).replace('net/minecraft/', 'm/').replace('net/threetag/palladium/', 'p/').replace('java/lang/', ''))
+for n in ('power.ability.AbilityInstance', 'power.ability.AnimationTimer', 'power.ability.AbilityUtil', 'power.PowerUtil'):
+    javap(jar, 'net.threetag.palladium.' + n)
+if mc:
+    javap(mc[0], 'net.minecraft.client.renderer.entity.LivingEntityRenderer', r' submit\(.*LivingEntityRenderState')
+    javap(mc[0], 'net.minecraft.client.renderer.entity.player.AvatarRenderer', r'renderHand|setupRotations')
+    javap(mc[0], 'net.minecraft.client.model.player.PlayerModel', r'setupAnim')
+    javap(mc[0], 'net.minecraft.client.model.HumanoidModel', r'setupAnim')
+    javap(mc[0], 'net.minecraft.world.entity.WalkAnimationState')
+    javap(mc[0], 'net.minecraft.client.Options', r'CameraType|bobView')
+    javap(mc[0], 'net.minecraft.client.renderer.entity.state.EntityRenderState', r'partialTick')
+z = zipfile.ZipFile(jar)
+for n in z.namelist():
+    if n.endswith('.mixins.json') or n.endswith('mixins.json'):
+        print('@@@', n, z.read(n).decode())
