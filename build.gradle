@@ -51,7 +51,6 @@ dependencies {
             prefer '1.7.15.1'
         }
     }
-    additionalRuntimeClasspath 'org.mozilla:rhino:1.7.15.1'
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
