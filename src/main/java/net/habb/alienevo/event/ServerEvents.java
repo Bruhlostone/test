@@ -12,6 +12,7 @@ import net.habb.alienevo.util.Game;
 import net.habb.alienevo.util.Pal;
 import net.habb.alienevo.util.Res;
 import net.habb.alienevo.util.Scheduler;
+import net.habb.alienevo.util.ScoreMirror;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -112,6 +113,7 @@ public final class ServerEvents {
             if (Game.score(player, "AlienEvo.Jump") != jumping) {
                 Game.setScore(player, "AlienEvo.Jump", jumping);
             }
+            ScoreMirror.update(player);
         }
     }
 

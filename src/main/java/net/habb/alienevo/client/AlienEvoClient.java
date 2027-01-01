@@ -3,6 +3,7 @@ package net.habb.alienevo.client;
 import com.google.gson.JsonObject;
 import net.habb.alienevo.ability.impl.AlienAbilities;
 import net.habb.alienevo.block.CrystalBlockEntity;
+import net.habb.alienevo.client.anim.PlayerAnimations;
 import net.habb.alienevo.registry.ContentRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
@@ -19,9 +20,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 import java.util.List;
@@ -36,6 +39,7 @@ public final class AlienEvoClient {
         modBus.addListener(AlienEvoClient::renderers);
         modBus.addListener(AlienEvoClient::tints);
         AlienAbilities.rollSound = AlienEvoClient::roll;
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> PlayerAnimations.tick());
     }
 
     private static void particles(RegisterParticleProvidersEvent event) {

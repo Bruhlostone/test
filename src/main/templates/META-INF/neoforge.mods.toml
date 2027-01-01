@@ -7,6 +7,9 @@ displayName="${mod_name}"
 authors="Habb and Stephen"
 description='''Alien Evolution: a Ben 10 addon for Palladium.'''
 
+[[mixins]]
+config="alienevo.mixins.json"
+
 # Palladium addon pack content in this jar uses these namespaces.
 [[dependencies.${mod_id}]]
     modId="neoforge"

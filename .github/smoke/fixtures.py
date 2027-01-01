@@ -17,7 +17,7 @@ def write(path, data):
 
 # The mod reads these at start-up.
 for name, empty in (('attachment_defaults', {}), ('codex', {}), ('items', []), ('particles', []),
-                    ('sounds', []), ('tabs', [])):
+                    ('sounds', []), ('tabs', []), ('score_mirror', {})):
     write(f'alienevo_generated/{name}.json', empty)
 
 REF = 'base'

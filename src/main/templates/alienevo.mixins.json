@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "net.habb.alienevo.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AvatarRendererMixin",
+    "GeoArmPoseMixin",
+    "HumanoidModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -11,6 +11,7 @@ base.archivesName = mod_id
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 repositories {
+    mavenCentral()
     // Modrinth's Maven serves the published Palladium jar.
     exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
@@ -41,8 +42,16 @@ neoForge {
 
 dependencies {
     implementation "maven.modrinth:threetag-palladium:${palladium_version}"
-    // Only used at runtime, by Palladium's GeckoLib render layers and animation abilities.
-    runtimeOnly "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    // Used by Palladium's GeckoLib render layers and animation abilities.
+    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    // Runs the addon's animation scripts. It is packed inside the mod jar.
+    jarJar(implementation('org.mozilla:rhino')) {
+        version {
+            strictly '[1.7.15,1.8)'
+            prefer '1.7.15.1'
+        }
+    }
+    additionalRuntimeClasspath 'org.mozilla:rhino:1.7.15.1'
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
