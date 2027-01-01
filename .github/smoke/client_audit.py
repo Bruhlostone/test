@@ -27,10 +27,12 @@ def png(size):
             + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 
 
-for name, empty in (('attachment_defaults', {}), ('codex', {}), ('items', []), ('particles', []),
-                    ('sounds', []), ('tabs', []), ('score_mirror', {})):
+for name, empty in (('attachment_defaults', {'alienevo:score_ciscore': 0}), ('codex', {}), ('items', []), ('particles', []),
+                    ('sounds', []), ('tabs', []), ('score_mirror', {'CiScore': {'value': 'score_ciscore'}})):
     write(RES / f'alienevo_generated/{name}.json', empty)
-write(RES / 'data/alienevo/tracked_scores.json', {'objectives': []})
+write(RES / 'data/alienevo/tracked_scores.json', {'objectives': ['CiScore']})
+write(RES / 'addon/alienevo/data_attachment/score_ciscore.json',
+      {'type': 'palladium:integer', 'sync_with': 'all', 'copy_on_death': True, 'default': 0})
 
 write(RES / 'data/alienevo/palladium/power/fixture_anim.json', {
     'name': {'text': 'Fixture'}, 'icon': 'alienevo:textures/gui/empty.png',
@@ -146,6 +148,8 @@ public final class CiAudit {
             server.execute(() -> {
                 ServerPlayer player = server.getPlayerList().getPlayer(id);
                 LOGGER.info("CI AUDIT power added {}", Pal.addPower(player, "alienevo:fixture_anim"));
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+                        "scoreboard players set " + player.getScoreboardName() + " CiScore -1");
             });
         }
         if (ticks == 120) {
@@ -158,6 +162,9 @@ public final class CiAudit {
             PlayerModel model = (PlayerModel) ((LivingEntityRenderer<?, ?, ?>) renderer).getModel();
             boolean posed = Math.abs(model.rightArm.xRot + Math.PI / 2) < 0.05 && Math.abs(model.leftArm.z - 1) < 0.2;
             posed &= bothArmsKept();
+            int mirrored = net.habb.alienevo.util.Data.propInt(minecraft.player, "score_ciscore");
+            LOGGER.info("CI AUDIT score seen by the client {}", mirrored);
+            posed &= mirrored == -1;
             LOGGER.info("CI AUDIT right arm xRot {} left arm z {}", model.rightArm.xRot, model.leftArm.z);
             if (posed) {
                 LOGGER.info("CI AUDIT OK");
