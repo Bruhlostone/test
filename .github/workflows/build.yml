@@ -63,3 +63,29 @@ jobs:
         with:
           name: client-log
           path: client.log
+  packaged:
+    # Installs NeoForge the way a player would and loads the built jar, to check the bundled script library.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 .github/smoke/client_audit.py
+      - run: ./gradlew build
+      - name: Run the jar on an installed server
+        run: |
+          mkdir -p prod/mods && cp build/libs/*.jar prod/mods/
+          unzip -l prod/mods/*.jar | grep -i -E "jarjar|mixins"
+          cp run/eula.txt run/server.properties prod/
+          cd prod
+          curl -fsSL -o installer.jar https://maven.neoforged.net/releases/net/neoforged/neoforge/26.1.2.130/neoforge-26.1.2.130-installer.jar
+          java -jar installer.jar --installServer . > install.log 2>&1 || { tail -30 install.log; exit 1; }
+          curl -fsSL -o mods/palladium.jar 'https://api.modrinth.com/maven/maven/modrinth/threetag-palladium/5.1.0+26.1.2/threetag-palladium-5.1.0+26.1.2.jar'
+          curl -fsSL -o mods/geckolib.jar https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/com/geckolib/geckolib-neoforge-26.1.2/5.5.2/geckolib-neoforge-26.1.2-5.5.2.jar
+          timeout 600 ./run.sh nogui > ../packaged.log 2>&1 || true
+          grep -nE "CI SCRIPTS|ERROR|Exception|Caused by|rhino" ../packaged.log | cut -c1-500 | head -60 || true
+          grep -q "CI SCRIPTS ran 1 changes" ../packaged.log

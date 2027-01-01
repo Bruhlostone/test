@@ -79,11 +79,26 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
-/** CI only: the dedicated server just creates a world and stops. */
+/** CI only: the dedicated server runs a script through the animation engine, creates a world and stops. */
 @EventBusSubscriber(modid = "alienevo", value = Dist.DEDICATED_SERVER)
 public final class CiServer {
     @SubscribeEvent
     public static void started(ServerStartedEvent event) {
+        var log = com.mojang.logging.LogUtils.getLogger();
+        var scripts = new net.habb.alienevo.client.anim.AnimationScripts(log::error);
+        scripts.load("ci", "PalladiumEvents.registerAnimations(e => e.registerForPower('ci/a', 'alienevo:x', 1,"
+                + " b => b.get('head').setXRot(1).animate('easeOutBack', 1)))");
+        var host = new net.habb.alienevo.client.anim.AnimationScripts.Host() {
+            public boolean isEnabled(String power, String ability) { return true; }
+            public boolean hasPower(String power) { return true; }
+            public float[] timer(String power, String ability, float partialTick) { return null; }
+            public boolean crouching() { return false; }
+            public String camera() { return "first_person"; }
+            public void camera(String mode) { }
+            public boolean viewBobbing() { return true; }
+            public void viewBobbing(boolean on) { }
+        };
+        log.info("CI SCRIPTS ran {} changes", scripts.run(host, new float[7][9], false, 0, false).size());
         event.getServer().halt(false);
     }
 }
@@ -142,6 +157,7 @@ public final class CiAudit {
             Object renderer = minecraft.getEntityRenderDispatcher().getRenderer(minecraft.player);
             PlayerModel model = (PlayerModel) ((LivingEntityRenderer<?, ?, ?>) renderer).getModel();
             boolean posed = Math.abs(model.rightArm.xRot + Math.PI / 2) < 0.05 && Math.abs(model.leftArm.z - 1) < 0.2;
+            posed &= bothArmsKept();
             LOGGER.info("CI AUDIT right arm xRot {} left arm z {}", model.rightArm.xRot, model.leftArm.z);
             if (posed) {
                 LOGGER.info("CI AUDIT OK");
@@ -150,6 +166,26 @@ public final class CiAudit {
             }
             minecraft.stop();
         }
+    }
+
+    /** Looks into the arm-pose mixin: after first-person rendering it must hold a pose for both arms. */
+    private static boolean bothArmsKept() {
+        try {
+            Class<?> renderer = Class.forName("net.threetag.palladium.compat.geckolib.client.layer.GeoRenderLayerRenderer");
+            for (var field : renderer.getDeclaredFields()) {
+                if (field.getName().contains("alienevo$poses")) {
+                    field.setAccessible(true);
+                    var kept = ((java.util.Map<?, ?>) field.get(null)).values();
+                    LOGGER.info("CI AUDIT first-person arm poses {}", kept.stream()
+                            .map(value -> ((java.util.Map<?, ?>) value).keySet().toString()).toList());
+                    return kept.stream().anyMatch(value -> ((java.util.Map<?, ?>) value).size() >= 2);
+                }
+            }
+            LOGGER.error("CI AUDIT the arm mixin is missing");
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("CI AUDIT", e);
+        }
+        return false;
     }
 }
 """)
